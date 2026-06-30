@@ -5,20 +5,21 @@ import (
 	"errors"
 	"log"
 	"net"
+	"os"
 	"strconv"
 	"strings"
 
+	"github.com/things-go/go-socks5"
 	"gvisor.dev/gvisor/pkg/tcpip"
 	"gvisor.dev/gvisor/pkg/tcpip/adapters/gonet"
 	"gvisor.dev/gvisor/pkg/tcpip/header"
 	"gvisor.dev/gvisor/pkg/tcpip/stack"
-	"tailscale.com/net/socks5"
 )
 
 func ServeSocks5(ipStack *stack.Stack, selfIp []byte, bindAddr string) {
-	server := socks5.Server{
-		Dialer: func(ctx context.Context, network, addr string) (net.Conn, error) {
-
+	server := socks5.NewServer(
+		socks5.WithLogger(socks5.NewLogger(log.New(os.Stdout, "socks5: ", log.LstdFlags))),
+		socks5.WithDialAndRequest(func(ctx context.Context, network, addr string, request *socks5.Request) (net.Conn, error) {
 			log.Printf("socks dial: %s", addr)
 
 			if network != "tcp" {
@@ -39,17 +40,17 @@ func ServeSocks5(ipStack *stack.Stack, selfIp []byte, bindAddr string) {
 			addrTarget := tcpip.FullAddress{
 				NIC:  defaultNIC,
 				Port: uint16(port),
-				Addr: tcpip.Address(target.IP),
+				Addr: tcpip.AddrFromSlice(target.IP),
 			}
 
 			bind := tcpip.FullAddress{
 				NIC:  defaultNIC,
-				Addr: tcpip.Address(selfIp),
+				Addr: tcpip.AddrFromSlice(selfIp),
 			}
 
 			return gonet.DialTCPWithBind(context.Background(), ipStack, bind, addrTarget, header.IPv4ProtocolNumber)
-		},
-	}
+		}),
+	)
 
 	listener, err := net.Listen("tcp", bindAddr)
 	if err != nil {

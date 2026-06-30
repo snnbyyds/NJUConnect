@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"runtime/debug"
+	"time"
 
 	tls "github.com/refraction-networking/utls"
 )
@@ -20,7 +21,7 @@ func DumpHex(buf []byte) {
 
 func TLSConn(server string) (*tls.UConn, error) {
 	// dial vpn server
-	dialConn, err := net.Dial("tcp", server)
+	dialConn, err := net.DialTimeout("tcp", server, dialTimeout)
 	if err != nil {
 		return nil, err
 	}
@@ -38,6 +39,9 @@ func TLSConn(server string) (*tls.UConn, error) {
 	conn.HandshakeState.Hello.CipherSuites = []uint16{tls.TLS_RSA_WITH_RC4_128_SHA, tls.FAKE_TLS_EMPTY_RENEGOTIATION_INFO_SCSV}
 	conn.HandshakeState.Hello.CompressionMethods = []uint8{0}
 	conn.HandshakeState.Hello.SessionId = []byte{'L', '3', 'I', 'P', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+
+	err = conn.SetWriteDeadline(time.Now().Add(writeTimeout))
+	err = conn.SetReadDeadline(time.Now().Add(readTimeout))
 
 	log.Println("tls: connected to: ", conn.RemoteAddr())
 
