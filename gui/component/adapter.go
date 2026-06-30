@@ -8,7 +8,11 @@ import (
 
 func Process(host, port, username, password, socksBind string) {
 	server := fmt.Sprintf("%s:%s", host, port)
-	client := core.NewEasyConnectClient(server)
+	baseURL := "https://" + host
+	if port != "" && port != "443" {
+		baseURL += ":" + port
+	}
+	client := core.NewEasyConnectClient(server, baseURL)
 
 	var ip []byte
 	var err error

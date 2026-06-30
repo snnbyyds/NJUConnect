@@ -23,15 +23,13 @@ import (
 var ERR_NEXT_AUTH_SMS = errors.New("SMS Code required")
 var ERR_NEXT_AUTH_TOTP = errors.New("Current user's TOTP bound")
 
-func WebLogin(server string, username string, password string) (string, error) {
-	server = "https://" + server
-
+func WebLogin(server, baseURL, username, password string) (string, error) {
 	c := &http.Client{
 		Transport: &http.Transport{
 			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 		}}
 
-	addr := server + "/por/login_auth.csp?apiversion=1"
+	addr := baseURL + "/por/login_auth.csp?apiversion=1"
 	log.Printf("Login Request: %s", addr)
 
 	resp, err := c.Get(addr)
@@ -86,7 +84,7 @@ func WebLogin(server string, username string, password string) (string, error) {
 	encryptedPasswordHex := hex.EncodeToString(encryptedPassword)
 	log.Printf("Encrypted Password: %s", encryptedPasswordHex)
 
-	addr = server + "/por/login_psw.csp?anti_replay=1&encrypt=1&type=cs"
+	addr = baseURL + "/por/login_psw.csp?anti_replay=1&encrypt=1&type=cs"
 	log.Printf("Login Request: %s", addr)
 
 	form := url.Values{
@@ -115,7 +113,7 @@ func WebLogin(server string, username string, password string) (string, error) {
 	if strings.Contains(string(buf[:n]), "<NextService>auth/sms</NextService>") || strings.Contains(string(buf[:n]), "<NextAuth>2</NextAuth>") {
 		log.Print("SMS code required.")
 
-		addr = server + "/por/login_sms.csp?apiversion=1"
+		addr = baseURL + "/por/login_sms.csp?apiversion=1"
 		log.Printf("SMS Request: " + addr)
 		req, err = http.NewRequest("POST", addr, nil)
 		req.Header.Set("Cookie", "TWFID="+twfId)
@@ -168,7 +166,7 @@ func WebLogin(server string, username string, password string) (string, error) {
 	return twfId, nil
 }
 
-func AuthSms(server string, username string, password string, twfId string, smsCode string) (string, error) {
+func AuthSms(server, baseURL, username, password, twfId, smsCode string) (string, error) {
 	c := &http.Client{
 		Transport: &http.Transport{
 			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
@@ -176,7 +174,7 @@ func AuthSms(server string, username string, password string, twfId string, smsC
 
 	buf := make([]byte, 40960)
 
-	addr := "https://" + server + "/por/login_sms1.csp?apiversion=1"
+	addr := baseURL + "/por/login_sms1.csp?apiversion=1"
 	log.Printf("SMS Request: " + addr)
 	form := url.Values{
 		"svpn_inputsms": {smsCode},
@@ -206,7 +204,7 @@ func AuthSms(server string, username string, password string, twfId string, smsC
 }
 
 // JHong Implementing.......
-func TOTPAuth(server string, username string, password string, twfId string, TOTPCode string) (string, error) {
+func TOTPAuth(server, baseURL, username, password, twfId, TOTPCode string) (string, error) {
 	c := &http.Client{
 		Transport: &http.Transport{
 			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
@@ -214,7 +212,7 @@ func TOTPAuth(server string, username string, password string, twfId string, TOT
 
 	buf := make([]byte, 40960)
 
-	addr := "https://" + server + "/por/login_token.csp"
+	addr := baseURL + "/por/login_token.csp"
 	log.Printf("TOTP token Request: " + addr)
 	form := url.Values{
 		"svpn_inputtoken": {TOTPCode},

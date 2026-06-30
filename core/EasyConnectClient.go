@@ -17,13 +17,15 @@ type EasyConnectClient struct {
 	ipStack  *stack.Stack
 
 	server   string
+	baseURL  string
 	username string
 	password string
 }
 
-func NewEasyConnectClient(server string) *EasyConnectClient {
+func NewEasyConnectClient(server, baseURL string) *EasyConnectClient {
 	return &EasyConnectClient{
-		server: server,
+		server:  server,
+		baseURL: baseURL,
 	}
 }
 
@@ -32,7 +34,7 @@ func (client *EasyConnectClient) Login(username string, password string) ([]byte
 	client.password = password
 
 	// Web login part (Get TWFID & ECAgent Token => Final token used in binary stream)
-	twfId, err := WebLogin(client.server, client.username, client.password)
+	twfId, err := WebLogin(client.server, client.baseURL, client.username, client.password)
 
 	// Store TWFID for AuthSMS
 	client.twfId = twfId
@@ -48,7 +50,7 @@ func (client *EasyConnectClient) AuthSMSCode(code string) ([]byte, error) {
 		return nil, errors.New("SMS Auth not required")
 	}
 
-	twfId, err := AuthSms(client.server, client.username, client.password, client.twfId, code)
+	twfId, err := AuthSms(client.server, client.baseURL, client.username, client.password, client.twfId, code)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +63,7 @@ func (client *EasyConnectClient) AuthTOTP(code string) ([]byte, error) {
 		return nil, errors.New("TOTP Auth not required")
 	}
 
-	twfId, err := TOTPAuth(client.server, client.username, client.password, client.twfId, code)
+	twfId, err := TOTPAuth(client.server, client.baseURL, client.username, client.password, client.twfId, code)
 	if err != nil {
 		return nil, err
 	}
